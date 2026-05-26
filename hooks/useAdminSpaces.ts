@@ -3,7 +3,7 @@
 // =====================================================
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getErrorMessage } from '@/lib/api';
-import { Workspace, AdminSpaceFilters, ApiResponse } from '@/types';
+import { Workspace, AdminSpaceFilters } from '@/types';
 import { toast } from 'sonner';
 
 interface SpacesPage {
@@ -30,12 +30,10 @@ export function useAdminSpaces(filters: AdminSpaceFilters = {}) {
   return useQuery({
     queryKey: ['admin', 'spaces', filters],
     queryFn: async (): Promise<SpacesPage> => {
-      const { data } = await api.get<ApiResponse<Workspace[]>>(
-        `/workspaces?${params}`
-      );
+      const res = await api.get<Workspace[]>(`/workspaces?${params}`);
       return {
-        spaces: data.data ?? [],
-        pagination: data.pagination ?? {
+        spaces: res.data ?? [],
+        pagination: res.pagination ?? {
           page: 1,
           limit: 10,
           total: 0,
@@ -53,10 +51,9 @@ export function useAdminSpace(id: string) {
   return useQuery({
     queryKey: ['admin', 'spaces', id],
     queryFn: async (): Promise<Workspace> => {
-      const { data } = await api.get<ApiResponse<Workspace>>(
-        `/workspaces/${id}`
-      );
-      return data.data!;
+      const res = await api.get<Workspace>(`/workspaces/${id}`);
+      if (!res.data) throw new Error('Space tidak ditemukan');
+      return res.data;
     },
     enabled: !!id && id !== 'new',
   });
@@ -67,11 +64,9 @@ export function useCreateSpace() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<Workspace>) => {
-      const { data } = await api.post<ApiResponse<Workspace>>(
-        '/workspaces',
-        payload
-      );
-      return data.data!;
+      const res = await api.post<Workspace>('/workspaces', payload);
+      if (!res.data) throw new Error('Gagal membuat space');
+      return res.data;
     },
     onSuccess: (space) => {
       toast.success(`Space "${space.name}" berhasil dibuat`);
@@ -92,11 +87,9 @@ export function useUpdateSpace() {
       id: string;
       payload: Partial<Workspace>;
     }) => {
-      const { data } = await api.put<ApiResponse<Workspace>>(
-        `/workspaces/${id}`,
-        payload
-      );
-      return data.data!;
+      const res = await api.put<Workspace>(`/workspaces/${id}`, payload);
+      if (!res.data) throw new Error('Gagal mengupdate space');
+      return res.data;
     },
     onSuccess: (space) => {
       toast.success(`Space "${space.name}" berhasil diupdate`);
@@ -111,10 +104,9 @@ export function useToggleSpace() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.patch<ApiResponse<Workspace>>(
-        `/workspaces/${id}/toggle`
-      );
-      return data.data!;
+      const res = await api.patch<Workspace>(`/workspaces/${id}/toggle`);
+      if (!res.data) throw new Error('Gagal toggle space');
+      return res.data;
     },
     onSuccess: (space) => {
       toast.success(
@@ -154,12 +146,9 @@ export function useUploadSpaceImages() {
     }): Promise<string[]> => {
       const form = new FormData();
       files.forEach((f) => form.append('images', f));
-      const { data } = await api.post<ApiResponse<string[]>>(
-        `/workspaces/${id}/images`,
-        form,
-        { headers: { 'Content-Type': 'multipart/form-data' } }
-      );
-      return data.data!;
+      const res = await api.upload<string[]>(`/workspaces/${id}/images`, form);
+      if (!res.data) throw new Error('Gagal upload foto');
+      return res.data;
     },
     onSuccess: () => {
       toast.success('Foto berhasil diupload');

@@ -3,7 +3,7 @@
 // =====================================================
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getErrorMessage } from '@/lib/api';
-import { Booking, AdminBookingFilters, ApiResponse } from '@/types';
+import { Booking, AdminBookingFilters } from '@/types';
 import { toast } from 'sonner';
 
 interface BookingsPage {
@@ -29,12 +29,10 @@ export function useAdminBookings(filters: AdminBookingFilters = {}) {
   return useQuery({
     queryKey: ['admin', 'bookings', filters],
     queryFn: async (): Promise<BookingsPage> => {
-      const { data } = await api.get<ApiResponse<Booking[]>>(
-        `/admin/bookings?${params}`
-      );
+      const res = await api.get<Booking[]>(`/admin/bookings?${params}`);
       return {
-        bookings: data.data ?? [],
-        pagination: data.pagination ?? {
+        bookings: res.data ?? [],
+        pagination: res.pagination ?? {
           page: 1,
           limit: 10,
           total: 0,
@@ -47,18 +45,14 @@ export function useAdminBookings(filters: AdminBookingFilters = {}) {
   });
 }
 
-// =====================================================
-// src/hooks/useConfirmBooking.ts
-// =====================================================
 export function useConfirmBooking() {
   const qc = useQueryClient();
 
   return useMutation({
     mutationFn: async (bookingId: string) => {
-      const { data } = await api.patch<ApiResponse<Booking>>(
-        `/bookings/${bookingId}/confirm`
-      );
-      return data.data!;
+      const res = await api.patch<Booking>(`/bookings/${bookingId}/confirm`);
+      if (!res.data) throw new Error('Data tidak ditemukan');
+      return res.data;
     },
     onSuccess: () => {
       toast.success('Booking berhasil dikonfirmasi');
@@ -80,11 +74,11 @@ export function useRejectBooking() {
       bookingId: string;
       reason: string;
     }) => {
-      const { data } = await api.patch<ApiResponse<Booking>>(
-        `/bookings/${bookingId}/reject`,
-        { reason }
-      );
-      return data.data!;
+      const res = await api.patch<Booking>(`/bookings/${bookingId}/reject`, {
+        reason,
+      });
+      if (!res.data) throw new Error('Data tidak ditemukan');
+      return res.data;
     },
     onSuccess: () => {
       toast.success('Booking ditolak');

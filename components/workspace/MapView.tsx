@@ -12,17 +12,30 @@ interface Props {
 
 export default function MapView({ lat, lng, name, address }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
 
   useEffect(() => {
     if (!ref.current) return;
-    let map: ReturnType<typeof import('leaflet')['map']> | null = null;
+
+    // Kalau map sudah ada, update view saja
+    if (mapRef.current) {
+      mapRef.current.setView([lat, lng], 15);
+      return;
+    }
+
+    // Kalau container sudah punya _leaflet_id, skip
+    if ((ref.current as any)._leaflet_id) return;
+
+    let cancelled = false;
 
     (async () => {
       const L = (await import('leaflet')).default;
       await import('leaflet/dist/leaflet.css');
 
+      if (cancelled || !ref.current) return;
+      if ((ref.current as any)._leaflet_id) return;
+
       // Fix webpack broken icon paths
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       delete (L.Icon.Default.prototype as any)._getIconUrl;
       L.Icon.Default.mergeOptions({
         iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -30,19 +43,18 @@ export default function MapView({ lat, lng, name, address }: Props) {
         shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
       });
 
-      if (!ref.current) return;
-
-      map = L.map(ref.current, {
+      const map = L.map(ref.current, {
         zoomControl: true,
         scrollWheelZoom: false,
         dragging: true,
       }).setView([lat, lng], 15);
 
+      mapRef.current = map;
+
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors',
       }).addTo(map);
 
-      // Custom marker
       const customIcon = L.divIcon({
         html: `
           <div style="
@@ -81,7 +93,11 @@ export default function MapView({ lat, lng, name, address }: Props) {
     })();
 
     return () => {
-      map?.remove();
+      cancelled = true;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
     };
   }, [lat, lng, name, address]);
 
@@ -89,13 +105,10 @@ export default function MapView({ lat, lng, name, address }: Props) {
 
   return (
     <div className="space-y-3">
-      {/* Map */}
       <div
         ref={ref}
         className="w-full h-72 rounded-2xl overflow-hidden border border-slate-200 z-0"
       />
-
-      {/* Address card */}
       <div className="flex items-start justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-slate-50">
         <div className="flex items-start gap-3">
           <div className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center shrink-0 mt-0.5">

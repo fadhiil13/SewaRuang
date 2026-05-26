@@ -1,4 +1,11 @@
-export type WorkspaceType = 'meeting_room' | 'private_office' | 'coworking' | 'event_space';
+// =====================================================
+// src/types/index.ts
+// =====================================================
+export type WorkspaceType =
+  | 'meeting_room'
+  | 'private_office'
+  | 'coworking'
+  | 'event_space';
 
 export interface Workspace {
   id: string;
@@ -27,7 +34,12 @@ export interface Workspace {
 }
 
 export type BookingPlan = 'daily' | 'weekly' | 'monthly' | 'yearly';
-export type BookingStatus = 'pending' | 'confirmed' | 'active' | 'completed' | 'cancelled';
+export type BookingStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'active'
+  | 'completed'
+  | 'cancelled';
 
 export interface Booking {
   id: string;
@@ -58,13 +70,38 @@ export interface User {
 }
 
 export interface AdminBookingFilters {
-  page: number;
-  limit: number;
+  page?: number;
+  limit?: number;
   search?: string;
   status?: BookingStatus;
   city?: string;
   startDate?: string;
   endDate?: string;
+}
+
+export interface AdminSpaceFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  city?: string;
+  type?: WorkspaceType;
+  isActive?: boolean;
+}
+
+// ── Admin dashboard stats ─────────────────────────────
+export interface AdminStats {
+  totalSpaces: number;
+  totalBookings: number;
+  totalUsers: number;
+  totalRevenue: number;
+  pendingBookings: number;
+  activeBookings: number;
+}
+
+export interface RevenueData {
+  date: string;
+  revenue: number;
+  bookings?: number;
 }
 
 export type { ApiResponse } from '@/lib/api';
